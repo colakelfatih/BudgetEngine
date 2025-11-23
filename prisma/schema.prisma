@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  annualPlans AnnualPlan[]
+  assets      Asset[]
+}
+
+// Main container for a year's planning
+model AnnualPlan {
+  id        String   @id @default(uuid())
+  year      Int
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Core Data
+  budgetItems BudgetItem[]
+  risks       Risk[]
+  goals       Goal[]
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year]) // One plan per year per user
+}
+
+// Categories for Budget Items (e.g., Housing, Food, Salary)
+enum BudgetType {
+  INCOME
+  EXPENSE
+}
+
+enum ExpenseType {
+  FIXED     // Rent, Internet
+  VARIABLE  // Food, Entertainment
+  ONE_TIME  // Vacation, Phone Purchase
+}
+
+model BudgetItem {
+  id            String      @id @default(uuid())
+  annualPlanId  String
+  name          String
+  type          BudgetType
+  expenseType   ExpenseType? // Nullable if type is INCOME
+  
+  // Planning
+  plannedAmount Float       // Monthly average or total depending on logic, usually total annual / 12 for monthly view
+  isRecurring   Boolean     @default(true) // If false, might be a one-off in a specific month
+  
+  // Tracking Actuals
+  monthlyActuals MonthlyActual[]
+
+  annualPlan    AnnualPlan  @relation(fields: [annualPlanId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+// Stores the actual value realized for a specific month
+model MonthlyActual {
+  id           String     @id @default(uuid())
+  budgetItemId String
+  month        Int        // 1-12
+  amount       Float      // The actual amount spent/earned
+
+  budgetItem   BudgetItem @relation(fields: [budgetItemId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetItemId, month])
+}
+
+// Risk Management Module
+model Risk {
+  id           String     @id @default(uuid())
+  annualPlanId String
+  name         String
+  category     String     // e.g., Health, Car, Job
+  probability  Int        // 1-5 scale
+  impact       Float      // Estimated financial impact
+  mitigation   String?    // Text description of plan
+  notes        String?
+
+  annualPlan   AnnualPlan @relation(fields: [annualPlanId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+// Life Goals Module
+model Goal {
+  id           String     @id @default(uuid())
+  annualPlanId String
+  name         String
+  category     String     // e.g., Vacation, Education
+  targetDate   DateTime?
+  estimatedCost Float?
+  currentSaved  Float     @default(0)
+  isCompleted   Boolean   @default(false)
+
+  annualPlan   AnnualPlan @relation(fields: [annualPlanId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+// Asset / Net Worth Module
+enum AssetType {
+  CASH
+  REAL_ESTATE
+  VEHICLE
+  INVESTMENT // Stocks, Crypto, Gold
+  DEBT       // Credit Card, Loans (Negative value conceptually)
+  OTHER
+}
+
+model Asset {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  type      AssetType
+  currency  String   @default("TRY")
+  
+  // Current State
+  currentValue Float
+  
+  // History
+  snapshots AssetSnapshot[]
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AssetSnapshot {
+  id        String   @id @default(uuid())
+  assetId   String
+  date      DateTime @default(now())
+  value     Float
+
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
