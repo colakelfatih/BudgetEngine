@@ -6,7 +6,7 @@ import { calculateBudget, formatCurrency, formatPercentage } from '../utils/budg
 import { InputSection, NumberInput } from './InputSection';
 import { SummaryCard } from './SummaryCard';
 import { HealthScore } from './HealthScore';
-import { SimpleChart } from './SimpleChart';
+import { ComparisonChart } from './ComparisonChart';
 import { ExpensePieChart } from './ExpensePieChart';
 import { ProjectionLineChart } from './ProjectionLineChart';
 import { SavingsComparison } from './SavingsComparison';
@@ -262,7 +262,7 @@ export const BudgetEngine: React.FC = () => {
 
                         {/* Charts Section */}
                         <div className="space-y-6">
-                            <SimpleChart income={summary.totalYearlyIncome} expenses={summary.totalYearlyExpenses} />
+                            <ComparisonChart income={summary.totalYearlyIncome} expenses={summary.totalYearlyExpenses} />
                             <ExpensePieChart items={summary.expenseBreakdown} />
                         </div>
 
